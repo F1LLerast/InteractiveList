@@ -1,0 +1,75 @@
+<main class="characters-page">
+  <div class="characters-page_top">
+    <h2>Мои персонажи <span>({{ characters().length }})</span></h2>
+    <p>Создавайте листы персонажей, открывайте их для других игроков в Таверне и сохраняйте в файл.</p>
+
+    <div class="characters-page_actions">
+      <button class="btn-create" [disabled]="loading() || loadError()" (click)="openDialog(dialog, creation)">+ Создать персонажа</button>
+      <button class="btn-import" disabled>Импорт json</button>
+    </div>
+  </div>
+
+  @if (loading()) {
+    <p role="status">Загрузка персонажей…</p>
+  } @else if (loadError()) {
+    <p role="alert">Не удалось загрузить список. <button (click)="loadCharacters()">Повторить</button></p>
+  } @else if (characters().length === 0) {
+    <div class="empty-state">
+      У вас пока нет персонажей. Нажмите «Создать персонажа», чтобы начать.
+    </div>
+  } @else {
+    <div class="characters-grid">
+      @for (character of characters(); track character.id) {
+        <div class="character-card">
+          <h3>{{ character.name }}</h3>
+          <p>{{ character.race }} · {{ character.charClass }} · {{ character.level }} ур.</p>
+          @if (character.isPublicInTavern) { <p>В Таверне</p> }
+          <div class="character-card_actions">
+            <button (click)="onOpen(character.id)">Открыть</button>
+            <button (click)="onDelete(character.id)">Удалить</button>
+          </div>
+        </div>
+      }
+    </div>
+  }
+</main>
+
+<dialog #dialog aria-labelledby="create-title" (cancel)="creating() && $event.preventDefault()">
+  <form #creation="ngForm" (ngSubmit)="onCreate(dialog, creation)">
+    <h2 id="create-title">Новый персонаж</h2>
+    <fieldset [disabled]="creating()">
+      <label>Имя персонажа
+        <input name="name" ngModel required pattern=".*\S.*" maxlength="60" autofocus
+               autocomplete="off" placeholder="Например, Арагорн">
+      </label>
+      <label>Раса
+        <input name="race" ngModel required pattern=".*\S.*" maxlength="60" list="races">
+      </label>
+      <datalist id="races">
+        @for (race of ['Человек', 'Эльф', 'Дварф', 'Полурослик', 'Гном', 'Тифлинг']; track race) {
+          <option [value]="race"></option>
+        }
+      </datalist>
+      <label>Класс
+        <input name="charClass" ngModel required pattern=".*\S.*" maxlength="60" list="classes">
+      </label>
+      <datalist id="classes">
+        @for (item of ['Воин', 'Бард', 'Варвар', 'Волшебник', 'Друид', 'Жрец', 'Колдун', 'Монах', 'Паладин', 'Плут', 'Следопыт', 'Чародей']; track item) {
+          <option [value]="item"></option>
+        }
+      </datalist>
+    </fieldset>
+    @if (creation.invalid && (creation.touched || creation.submitted)) {
+      <p role="alert">Заполните все поля. Одних пробелов недостаточно.</p>
+    }
+    @if (createError()) {
+      <p role="alert">{{ createError() }}</p>
+    }
+    <div class="dialog-actions">
+      <button type="button" [disabled]="creating()" (click)="dialog.close()">Отмена</button>
+      <button type="submit" [disabled]="creating() || !creation.valid">
+        {{ creating() ? 'Создание…' : 'Создать' }}
+      </button>
+    </div>
+  </form>
+</dialog>

@@ -1,0 +1,82 @@
+.characters-page {
+  display: flex;
+  flex-direction: column;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+}
+
+.empty-state {
+  margin: 25px;
+  color: #51493e;
+}
+
+button {
+  border: solid 5px #c2bba8;
+  border-radius: 5px;
+  background-color: #c2bba8;
+  box-shadow: 0 2px 5px #5f5b4f;
+}
+
+.btn-import {
+  margin-left: 25px;
+}
+
+.character-card_actions {
+  display: flex;
+  gap: 15px;
+}
+
+.character-card {
+  width: 260px;
+  padding: 16px;
+  border: 3px solid #c0baa7;
+  border-radius: 25px;
+  box-shadow: 2px 5px 15px #5f5b4f;
+}
+
+.characters-grid {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+
+.character-card { overflow-wrap: anywhere; }
+button:enabled { cursor: pointer; }
+button:disabled { opacity: .6; }
+
+dialog {
+  box-sizing: border-box;
+  width: min(420px, 92vw);
+  padding: clamp(18px, 5vw, 32px);
+  border: 6px double #a69b83;
+  border-radius: 22px;
+  background: #f6efe3;
+  color: #38281f;
+  box-shadow: 0 16px 54px #21160c55;
+}
+
+dialog::backdrop { background: #241a15a6; }
+dialog h2 { margin: 0 0 20px; font-size: 26px; }
+fieldset, label { display: grid; gap: 6px; min-width: 0; }
+fieldset { margin: 0; border: 0; padding: 0; gap: 16px; }
+label { font-weight: bold; }
+
+input {
+  min-width: 0;
+  border: 1px solid #aa9b85;
+  border-radius: 7px;
+  padding: 10px 12px;
+  background: #fffcf6;
+  font-size: 16px;
+}
+
+input:focus-visible { outline: 2px solid #8a3026; }
+input.ng-invalid.ng-touched { border-color: #942a22; }
+[role="alert"] { color: #942a22; }
+.dialog-actions { display: flex; justify-content: flex-end; gap: 12px; margin-top: 24px; }
+dialog button { padding: 10px 16px; border: none; font-size: 15px; }
+dialog button[type="submit"] { background: #872e25; color: white; }
+dialog button:enabled:hover { filter: brightness(.92); }

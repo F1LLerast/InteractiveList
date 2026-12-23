@@ -1,0 +1,15 @@
+:host {
+  display: grid;
+  place-items: center;
+  min-height: calc(100dvh - 60px);
+  padding: 20px;
+  box-sizing: border-box;
+}
+
+.auth-card {
+  width: min(400px, 100%);
+  border: 15px double #c1baa6;
+  border-radius: 35px;
+  background: #e6d9cc;
+  box-shadow: 0 5px 15px #1e1f22;
+}

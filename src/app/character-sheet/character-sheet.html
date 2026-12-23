@@ -1,0 +1,595 @@
+@if (character(); as char) {
+  <div class="sheet-wrapper">
+    <div class="sheet-topbar">
+      <button class="btn-outline" (click)="goBack()">← К списку</button>
+
+      <div class="sheet-topbar__right">
+        <label class="tavern-toggle" title="Игроки увидят ваш ник, сведения о герое и характеристики. Заметки и инвентарь не публикуются.">
+          <input
+            type="checkbox"
+            [ngModel]="char.isPublicInTavern"
+            (ngModelChange)="setPublicInTavern($event)"
+          >
+          Показать в Таверне
+        </label>
+
+        @if (savedStatus() === 'error') {
+          <button class="btn-outline" (click)="autoSave(char)">Не сохранено · Повторить</button>
+        } @else if (savedStatus() === 'saving') {
+          <span class="save-status">Сохранение...</span>
+        } @else if (savedStatus() === 'saved') {
+          <span class="save-status save-status--ok">Сохранено</span>
+        }
+        <button class="btn-outline" (click)="exportJson()">Экспорт json</button>
+      </div>
+    </div>
+
+    <section class="sheet-card sheet-header">
+      <div class="avatar-box">▲</div>
+
+      <div class="sheet-header__main">
+        <input
+          class="char-name-input"
+          [ngModel]="char.name"
+          (ngModelChange)="setName($event)"
+          placeholder="Имя персонажа"
+        >
+
+        <div class="header-fields">
+          <label>КЛАСС
+            <input [ngModel]="char.charClass" (ngModelChange)="setCharClass($event)">
+          </label>
+          <label>РАСА
+            <input [ngModel]="char.race" (ngModelChange)="setRace($event)">
+          </label>
+          <label>ПРЕДЫСТОРИЯ
+            <input [ngModel]="char.background" (ngModelChange)="setBackground($event)">
+          </label>
+          <label>МИРОВОЗЗРЕНИЕ
+            <input [ngModel]="char.alignment" (ngModelChange)="setAlignment($event)">
+          </label>
+        </div>
+
+        <div class="header-fields">
+          <label>УРОВЕНЬ
+            <input type="number" min="1" max="20"
+                   [ngModel]="char.level"
+                   (ngModelChange)="setLevel($event)">
+          </label>
+          <label>ОПЫТ
+            <input type="number" min="0"
+                   [ngModel]="char.xp"
+                   (ngModelChange)="setXp($event)">
+          </label>
+          <div class="xp-bar-wrap">
+            <div class="xp-bar">
+              <div class="xp-bar__fill" [style.width.%]="xpInfo().percent"></div>
+            </div>
+            <span class="xp-bar__text">{{ xpInfo().text }}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="header-stats">
+        <div class="stat-box">
+          <span>КЛАСС ДОСПЕХА</span>
+          <input type="number" [ngModel]="char.ac" (ngModelChange)="setAc($event)">
+        </div>
+        <div class="stat-box">
+          <span>СКОРОСТЬ, ФТ.</span>
+          <input type="number" [ngModel]="char.speed" (ngModelChange)="setSpeed($event)">
+        </div>
+        <div class="stat-box">
+          <span>БОНУС МАСТЕРСТВА</span>
+          <strong>{{ formatMod(proficiencyBonus()) }}</strong>
+        </div>
+      </div>
+    </section>
+
+    @if (rollMessage()) {
+      <div class="roll-toast">{{ rollMessage() }}</div>
+    }
+
+    <div class="sheet-layout">
+
+      @for (col of abilityColumns; track $index) {
+        <div class="sheet-layout__col">
+
+          @for (key of col; track key) {
+            <div class="ability-card">
+              <div class="ability-card__head">
+                <h3>{{ abilityLabel(key) }}</h3>
+                <input
+                  type="number"
+                  min="0"
+                  max="30"
+                  [ngModel]="char.abilities[key]"
+                  (ngModelChange)="setAbility(key, $event)"
+                >
+              </div>
+
+              <div class="ability-card__row">
+                <button
+                  class="roll-btn"
+                  type="button"
+                  (click)="rollD20(mod(key), 'Проверка ' + abilityLabel(key))"
+                >
+                  ПРОВЕРКА <span>{{ formatMod(mod(key)) }}</span>
+                </button>
+
+                <label class="save-label">
+                  <input
+                    type="checkbox"
+                    [ngModel]="char.saveProfs[key]"
+                    (ngModelChange)="toggleSaveProf(key)"
+                  >
+                  СПАСБРОСОК
+                </label>
+
+                <button
+                  class="roll-btn badge-btn"
+                  type="button"
+                  (click)="rollD20(saveBonus(key), 'Спасбросок ' + abilityLabel(key))"
+                >
+                  {{ formatMod(saveBonus(key)) }}
+                </button>
+              </div>
+
+              @if (skillsByAbility[key].length > 0) {
+                <div class="skills-list">
+                  @for (skill of skillsByAbility[key]; track skill.key) {
+                    <div class="skill-row">
+                      <span class="skill-row__label">{{ skill.label }}</span>
+                      <div class="skill-row__controls">
+                        <button
+                          class="skill-row__bonus"
+                          type="button"
+                          title="Клик: 0 → владение (+PB) → экспертиза (+2×PB)"
+                          [class.skill-row__bonus--lvl1]="skillLevel(skill.key) === 1"
+                          [class.skill-row__bonus--lvl2]="skillLevel(skill.key) === 2"
+                          (click)="cycleSkillProf(skill.key)"
+                        >
+                          {{ formatMod(skillBonus(key, skill.key)) }}
+                        </button>
+                        <button
+                          class="skill-row__dice"
+                          type="button"
+                          title="Бросок d20"
+                          (click)="rollD20(skillBonus(key, skill.key), skill.label)"
+                        >
+                          🎲
+                        </button>
+                      </div>
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+          }
+
+          @if ($index === 1) {
+            <div class="sheet-card">
+              <h3 class="card-title">ПАССИВНЫЕ ЧУВСТВА</h3>
+              <div class="passive-list">
+                <div class="passive-row">
+                  <span>Восприятие</span>
+                  <strong>{{ passivePerception() }}</strong>
+                </div>
+                <div class="passive-row">
+                  <span>Проницательность</span>
+                  <strong>{{ passiveInsight() }}</strong>
+                </div>
+                <div class="passive-row">
+                  <span>Анализ</span>
+                  <strong>{{ passiveInvestigation() }}</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="sheet-card">
+              <h3 class="card-title">ВЛАДЕНИЕ ДОСПЕХАМИ</h3>
+              <div class="prof-toggles">
+                <button type="button" class="prof-toggle"
+                        [class.prof-toggle--active]="char.armorProfs.light"
+                        (click)="toggleArmorProf('light')">Лёгкие</button>
+                <button type="button" class="prof-toggle"
+                        [class.prof-toggle--active]="char.armorProfs.medium"
+                        (click)="toggleArmorProf('medium')">Средние</button>
+                <button type="button" class="prof-toggle"
+                        [class.prof-toggle--active]="char.armorProfs.heavy"
+                        (click)="toggleArmorProf('heavy')">Тяжёлые</button>
+                <button type="button" class="prof-toggle"
+                        [class.prof-toggle--active]="char.armorProfs.shield"
+                        (click)="toggleArmorProf('shield')">Щит</button>
+              </div>
+
+              <h3 class="card-title">ВЛАДЕНИЕ ОРУЖИЕМ</h3>
+              <div class="prof-toggles">
+                <button type="button" class="prof-toggle"
+                        [class.prof-toggle--active]="char.weaponProfs.simple"
+                        (click)="toggleWeaponProf('simple')">Простые</button>
+                <button type="button" class="prof-toggle"
+                        [class.prof-toggle--active]="char.weaponProfs.martial"
+                        (click)="toggleWeaponProf('martial')">Воинские</button>
+              </div>
+
+              <h3 class="card-title">ПРОЧИЕ ВЛАДЕНИЯ И ЯЗЫКИ</h3>
+              <textarea
+                class="sheet-textarea"
+                [ngModel]="char.otherProfs"
+                (ngModelChange)="setOtherProfs($event)"
+                placeholder="Общий, Эльфийский, воровские инструменты"
+              ></textarea>
+            </div>
+          }
+        </div>
+      }
+
+      <div class="sheet-layout__col">
+
+        <div class="sheet-card">
+          <h3 class="card-title">БОЙ</h3>
+
+          <div class="battle-stats">
+            <div class="battle-stat">
+              ИНИЦИАТИВА
+              <button
+                class="roll-btn"
+                type="button"
+                (click)="rollD20(initiative(), 'Инициатива')"
+              >{{ formatMod(initiative()) }}</button>
+            </div>
+            <div class="battle-stat">
+              ВДОХНОВЕНИЕ
+              <input
+                type="checkbox"
+                [ngModel]="char.inspiration"
+                (ngModelChange)="toggleInspiration()"
+              >
+            </div>
+            <div class="battle-stat">
+              ИСТОЩЕНИЕ
+              <input
+                type="number"
+                min="0"
+                max="6"
+                [ngModel]="char.exhaustion"
+                (ngModelChange)="setExhaustion($event)"
+              >
+            </div>
+            <div class="battle-stat">
+              КОСТИ ХИТОВ
+              <input
+                type="text"
+                [ngModel]="char.hitDice"
+                (ngModelChange)="setHitDice($event)"
+              >
+            </div>
+          </div>
+
+          <div class="hp-row">
+            <label class="hp-field">
+              ТЕКУЩИЕ
+              <input type="number" min="0"
+                     [ngModel]="char.hp.current"
+                     (ngModelChange)="setHpCurrent($event)">
+            </label>
+            <label class="hp-field">
+              МАКСИМУМ
+              <input type="number" min="0"
+                     [ngModel]="char.hp.max"
+                     (ngModelChange)="setHpMax($event)">
+            </label>
+            <label class="hp-field hp-field--temp">
+              ВРЕМЕННЫЕ
+              <input type="number" min="0"
+                     [ngModel]="char.hp.temp"
+                     (ngModelChange)="setHpTemp($event)">
+            </label>
+            <button class="hp-action" type="button" (click)="takeDamage()">Урон</button>
+            <button class="hp-action hp-action--heal" type="button" (click)="heal()">Лечение</button>
+          </div>
+
+          <div class="hp-bar">
+            <div class="hp-bar__fill" [style.width.%]="hpPercent()"></div>
+          </div>
+
+          <div class="death-saves">
+            <span>СПАСБРОСКИ ОТ СМЕРТИ</span>
+            <div class="death-saves__group">
+              Успехи
+              @for (i of [0,1,2]; track i) {
+                <span class="death-saves__circle"
+                      [class.death-saves__circle--filled]="char.deathSaves.successes > i"></span>
+              }
+            </div>
+            <div class="death-saves__group">
+              Провалы
+              @for (i of [0,1,2]; track i) {
+                <span class="death-saves__circle"
+                      [class.death-saves__circle--filled]="char.deathSaves.failures > i"></span>
+              }
+            </div>
+            <button class="roll-btn" type="button" (click)="rollDeathSave()">d20</button>
+          </div>
+
+          <button class="long-rest-btn" type="button" (click)="longRest()">
+            Продолжительный отдых
+          </button>
+        </div>
+
+        <div class="tabs">
+          <div class="tabs__nav">
+            <button class="tab-btn" [class.tab-btn--active]="activeTab() === 'attacks'"
+                    (click)="activeTab.set('attacks')">АТАКИ</button>
+            <button class="tab-btn" [class.tab-btn--active]="activeTab() === 'abilities'"
+                    (click)="activeTab.set('abilities')">СПОСОБНОСТИ</button>
+            <button class="tab-btn" [class.tab-btn--active]="activeTab() === 'equipment'"
+                    (click)="activeTab.set('equipment')">СНАРЯЖЕНИЕ</button>
+            <button class="tab-btn" [class.tab-btn--active]="activeTab() === 'personality'"
+                    (click)="activeTab.set('personality')">ЛИЧНОСТЬ</button>
+            <button class="tab-btn" [class.tab-btn--active]="activeTab() === 'spells'"
+                    (click)="activeTab.set('spells')">ЗАКЛИНАНИЯ</button>
+            <button class="tab-btn" [class.tab-btn--active]="activeTab() === 'notes'"
+                    (click)="activeTab.set('notes')">ЗАМЕТКИ</button>
+          </div>
+
+          <div class="tabs__content">
+
+            @if (activeTab() === 'attacks') {
+              <h3 class="card-title">Оружие и атаки</h3>
+
+              <table class="attacks-table">
+                <thead>
+                <tr>
+                  <th>НАЗВАНИЕ</th>
+                  <th>ХАР-КА</th>
+                  <th>ВЛАД.</th>
+                  <th>БОНУС</th>
+                  <th>УРОН / ВИД</th>
+                  <th></th>
+                </tr>
+                </thead>
+                <tbody>
+                  @for (atk of char.attacks; track atk.id) {
+                    <tr>
+                      <td>
+                        <input type="text"
+                               [ngModel]="atk.name"
+                               (ngModelChange)="updateAttack(atk.id, 'name', $event)">
+                      </td>
+                      <td>
+                        <select [ngModel]="atk.ability"
+                                (ngModelChange)="updateAttack(atk.id, 'ability', $event)">
+                          @for (ab of abilitiesList; track ab.key) {
+                            <option [value]="ab.key">{{ ab.label }}</option>
+                          }
+                        </select>
+                      </td>
+                      <td>
+                        <input type="checkbox"
+                               [ngModel]="atk.proficient"
+                               (ngModelChange)="updateAttack(atk.id, 'proficient', $event)">
+                      </td>
+                      <td class="attack-bonus-cell">{{ formatMod(attackBonus(atk)) }}</td>
+                      <td>
+                        <input type="text"
+                               [ngModel]="atk.damage"
+                               (ngModelChange)="updateAttack(atk.id, 'damage', $event)">
+                      </td>
+                      <td>
+                        <button class="attack-remove" type="button"
+                                (click)="removeAttack(atk.id)">✕</button>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+
+              @if (char.attacks.length === 0) {
+                <p class="empty-hint">Атак пока нет — добавьте первую.</p>
+              }
+
+              <button class="add-attack-btn" type="button" (click)="addAttack()">
+                + Добавить атаку
+              </button>
+
+              <div class="tab-field">
+                <label>АТАКИ И УМЕНИЯ</label>
+                <textarea
+                  class="sheet-textarea"
+                  [ngModel]="char.attacksNotes"
+                  (ngModelChange)="setAttacksNotes($event)"
+                  placeholder="Скрытая атака 1к6, боевой стиль"
+                ></textarea>
+              </div>
+            }
+
+            @if (activeTab() === 'abilities') {
+              <div class="abilities-tab-grid">
+                <div class="ability-stat-box">
+                  ПРЫЖОК В ДЛИНУ С РАЗБЕГА
+                  <strong>{{ jumpLong() }} фт.</strong>
+                </div>
+                <div class="ability-stat-box">
+                  ПРЫЖОК В ВЫСОТУ С РАЗБЕГА
+                  <strong>{{ jumpHigh() }} фт.</strong>
+                </div>
+                <div class="ability-stat-box">
+                  ГРУЗОПОДЪЁМНОСТЬ
+                  <strong>{{ carryCapacity() }} фунт.</strong>
+                </div>
+                <div class="ability-stat-box">
+                  ТОЛКАТЬ, ТЯНУТЬ, ПОДНИМАТЬ
+                  <strong>{{ pushPull() }} фунт.</strong>
+                </div>
+              </div>
+
+              <div class="tab-field">
+                <label>ОСОБЕННОСТИ КЛАССА И РАСЫ</label>
+                <textarea
+                  class="sheet-textarea"
+                  [ngModel]="char.classRaceFeatures"
+                  (ngModelChange)="setClassRaceFeatures($event)"
+                ></textarea>
+              </div>
+
+              <div class="tab-field">
+                <label>ЧЕРТЫ</label>
+                <textarea
+                  class="sheet-textarea"
+                  [ngModel]="char.feats"
+                  (ngModelChange)="setFeats($event)"
+                ></textarea>
+              </div>
+            }
+
+            @if (activeTab() === 'equipment') {
+              <div class="coins-row">
+                <label class="coin-field">ММ
+                  <input type="number" min="0" [ngModel]="char.coins.mm"
+                         (ngModelChange)="updateCoin('mm', $event)">
+                </label>
+                <label class="coin-field">СМ
+                  <input type="number" min="0" [ngModel]="char.coins.sm"
+                         (ngModelChange)="updateCoin('sm', $event)">
+                </label>
+                <label class="coin-field">ЭМ
+                  <input type="number" min="0" [ngModel]="char.coins.em"
+                         (ngModelChange)="updateCoin('em', $event)">
+                </label>
+                <label class="coin-field">ЗМ
+                  <input type="number" min="0" [ngModel]="char.coins.zm"
+                         (ngModelChange)="updateCoin('zm', $event)">
+                </label>
+                <label class="coin-field">ПМ
+                  <input type="number" min="0" [ngModel]="char.coins.pm"
+                         (ngModelChange)="updateCoin('pm', $event)">
+                </label>
+              </div>
+
+              <div class="total-gold">
+                Всего в пересчёте на золото: <strong>{{ totalGold() }} зм</strong>
+              </div>
+
+              <div class="tab-field">
+                <label>СНАРЯЖЕНИЕ</label>
+                <textarea
+                  class="sheet-textarea"
+                  [ngModel]="char.inventory"
+                  (ngModelChange)="setInventory($event)"
+                  placeholder="Длинный меч, кольчуга, рюкзак, верёвка 50 фт."
+                ></textarea>
+              </div>
+            }
+
+            @if (activeTab() === 'personality') {
+              <div class="tab-field">
+                <label>ЧЕРТЫ ХАРАКТЕРА</label>
+                <textarea class="sheet-textarea" [ngModel]="char.personalityTraits"
+                          (ngModelChange)="setPersonalityTraits($event)"></textarea>
+              </div>
+              <div class="tab-field">
+                <label>ИДЕАЛЫ</label>
+                <textarea class="sheet-textarea" [ngModel]="char.ideals"
+                          (ngModelChange)="setIdeals($event)"></textarea>
+              </div>
+              <div class="tab-field">
+                <label>ПРИВЯЗАННОСТИ</label>
+                <textarea class="sheet-textarea" [ngModel]="char.bonds"
+                          (ngModelChange)="setBonds($event)"></textarea>
+              </div>
+              <div class="tab-field">
+                <label>СЛАБОСТИ</label>
+                <textarea class="sheet-textarea" [ngModel]="char.flaws"
+                          (ngModelChange)="setFlaws($event)"></textarea>
+              </div>
+              <div class="tab-field">
+                <label>ПРЕДЫСТОРИЯ ПЕРСОНАЖА</label>
+                <textarea class="sheet-textarea" [ngModel]="char.backstory"
+                          (ngModelChange)="setBackstory($event)"></textarea>
+              </div>
+            }
+
+            @if (activeTab() === 'spells') {
+              <div class="spell-header-row">
+                <label>
+                  БАЗОВАЯ ХАРАКТЕРИСТИКА
+                  <select [ngModel]="char.spellAbility"
+                          (ngModelChange)="setSpellAbility($event)">
+                    @for (opt of spellAbilityOptions; track opt.value) {
+                      <option [value]="opt.value">{{ opt.label }}</option>
+                    }
+                  </select>
+                </label>
+                <div class="spell-stat">
+                  СЛ СПАСБРОСКА
+                  <strong>{{ spellSaveDCText() }}</strong>
+                </div>
+                <div class="spell-stat">
+                  БОНУС АТАКИ
+                  <strong>{{ spellAttackBonusText() }}</strong>
+                </div>
+              </div>
+
+              <h3 class="card-title">Ячейки заклинаний</h3>
+              <table class="spell-slots-table">
+                <thead>
+                <tr>
+                  <th>КРУГ</th>
+                  <th>ВСЕГО</th>
+                  <th>ПОТРАЧЕНО</th>
+                  <th>ОСТАЛОСЬ</th>
+                </tr>
+                </thead>
+                <tbody>
+                  @for (slot of spellSlotsList(); track slot.key) {
+                    <tr>
+                      <td>{{ slot.level }}</td>
+                      <td>
+                        <input type="number" min="0"
+                               [ngModel]="slot.total"
+                               (ngModelChange)="updateSpellSlot(slot.key, 'total', $event)">
+                      </td>
+                      <td>
+                        <input type="number" min="0"
+                               [ngModel]="slot.spent"
+                               (ngModelChange)="updateSpellSlot(slot.key, 'spent', $event)">
+                      </td>
+                      <td>{{ slot.total - slot.spent }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+
+              <div class="tab-field">
+                <label>ЗАГОВОРЫ И ЗАКЛИНАНИЯ</label>
+                <textarea
+                  class="sheet-textarea"
+                  [ngModel]="char.spellsNotes"
+                  (ngModelChange)="setSpellsNotes($event)"
+                  placeholder="Заговоры: Огненный снаряд&#10;1 круг: Волшебная стрела, Щит"
+                ></textarea>
+              </div>
+            }
+
+            @if (activeTab() === 'notes') {
+              <div class="tab-field">
+                <label>ЦЕЛИ</label>
+                <textarea class="sheet-textarea" [ngModel]="char.goals"
+                          (ngModelChange)="setGoals($event)"></textarea>
+              </div>
+              <div class="tab-field">
+                <label>ЗАМЕТКИ</label>
+                <textarea class="sheet-textarea" [ngModel]="char.notes"
+                          (ngModelChange)="setNotes($event)"></textarea>
+              </div>
+            }
+
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+}

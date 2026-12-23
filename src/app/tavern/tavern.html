@@ -1,0 +1,58 @@
+<main>
+  <div class="row">
+    <h1>Таверна</h1>
+    <button class="outline" (click)="load()" [disabled]="loading()">Обновить</button>
+  </div>
+  <p>Чтобы поделиться героем, откройте <a routerLink="/main">свой лист</a> и включите «Показать в Таверне».</p>
+  @if (author(); as player) {
+    <div class="row filter">
+      <strong>Персонажи игрока {{ player.author }}</strong>
+      <button (click)="author.set(null)">Все игроки</button>
+    </div>
+  }
+  @if (loading()) {
+    <p role="status">Загрузка персонажей…</p>
+  } @else if (failed()) {
+    <p role="alert">Таверна недоступна. Проверьте подключение и нажмите «Обновить».</p>
+  } @else {
+    <section>
+      @for (hero of visible(); track hero.id) {
+        <article>
+          <div class="row">
+            <button class="author" (click)="author.set(hero)" title="Все персонажи игрока">{{ hero.author }}</button>
+            <small>{{ hero.level }} ур.</small>
+          </div>
+          <h2>{{ hero.name || 'Безымянный герой' }}</h2>
+          <p>{{ hero.race }} · {{ hero.charClass }}</p>
+          <div class="row actions">
+            <button (click)="selected.set(hero); details.showModal()">Посмотреть</button>
+            @if (hero.userId === auth.currentUser()?.id) {
+              <a [routerLink]="['/character', hero.id]">Мой лист</a>
+            }
+          </div>
+        </article>
+      } @empty {
+        <p>Пока нет опубликованных персонажей.</p>
+      }
+    </section>
+  }
+</main>
+<dialog #details aria-labelledby="name" (close)="selected.set(null)">
+  @if (selected(); as hero) {
+    <div class="row">
+      <span>Игрок · {{ hero.author }}</span>
+      <button class="outline" (click)="details.close()">Закрыть</button>
+    </div>
+    <h2 id="name">{{ hero.name || 'Безымянный герой' }}</h2>
+    <p>{{ hero.race }} · {{ hero.charClass }} · {{ hero.level }} ур.</p>
+    <p>{{ hero.background }} · {{ hero.alignment }}</p>
+    <dl>
+      @for (stat of stats; track stat[0]) {
+        <div><dt>{{ stat[1] }}</dt><dd>{{ hero.abilities[stat[0]] }}</dd></div>
+      }
+      <div><dt>Класс доспеха</dt><dd>{{ hero.ac }}</dd></div>
+      <div><dt>Макс. здоровье</dt><dd>{{ hero.maxHp }}</dd></div>
+      <div><dt>Скорость</dt><dd>{{ hero.speed }}</dd></div>
+    </dl>
+  }
+</dialog>

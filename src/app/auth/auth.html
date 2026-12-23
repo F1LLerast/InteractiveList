@@ -1,0 +1,44 @@
+<div class="login_con">
+  <h2>Вход</h2>
+
+  <form (ngSubmit)="onSubmit()" #loginForm="ngForm">
+    <div class="email_block">
+      <label for="login-email"><b>Email: </b></label>
+      <input class = "input"
+             id="login-email"
+             type="email"
+             name="email"
+             placeholder="Введите Email"
+             [(ngModel)]="email"
+             #emailCtrl="ngModel"
+             required
+             email
+      >
+    </div>
+
+    <div class="password_block">
+      <label for="login-password"><b>Пароль: </b></label>
+      <input class = "input"
+             id="login-password"
+             type="password"
+             name="password"
+             placeholder="Введите пароль"
+             [(ngModel)]="password"
+             #passwordCtrl="ngModel"
+             required
+             minlength="6"
+      >
+    </div>
+
+    <div class="button">
+      <button type="submit" [disabled]="loginForm.invalid">
+        Войти
+      </button>
+    </div>
+
+    <div class = "account_btns">
+      <p><i>Нет аккаунта? <a routerLink="/register">Зарегистрироваться</a></i></p>
+      <p><i>Уже есть аккаунт? <a routerLink="/login">Войти</a></i></p>
+    </div>
+  </form>
+</div>

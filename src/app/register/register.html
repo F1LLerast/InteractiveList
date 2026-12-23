@@ -1,0 +1,56 @@
+<div class="reg_con">
+  <h2>Регистрация</h2>
+
+  <form (ngSubmit)="onSubmit(regForm)" #regForm="ngForm">
+    <div class="nickname_block">
+      <label for="nickname"><b>Имя пользователя: </b></label>
+      <input class="input"
+             id="nickname"
+             type="text"
+             name="nickname"
+             placeholder="Введите имя"
+             [(ngModel)]="model.nickname"
+             #nicknameCtrl="ngModel"
+             required
+             minlength="3"
+      >
+    </div>
+
+    <div class="email_block">
+      <label for="email"><b>Email: </b></label>
+      <input class="input"
+             id="email"
+             type="email"
+             name="email"
+             placeholder="Введите Email"
+             [(ngModel)]="model.email"
+             #emailCtrl="ngModel"
+             required
+             email
+      >
+    </div>
+
+    <div class="password_block">
+      <label for="password"><b>Пароль: </b></label>
+      <input class="input"
+             id="password"
+             type="password"
+             name="password"
+             placeholder="Введите пароль"
+             [(ngModel)]="model.password"
+             #passwordCtrl="ngModel"
+             required
+             minlength="6"
+      >
+    </div>
+    <div class = "button">
+      <button type="submit" [disabled]="regForm.invalid">
+        Зарегистрироваться
+      </button>
+
+    </div>
+    <div class = "account_btn">
+      <p><i>Уже есть аккаунт? <a routerLink="/login">Войти</a></i></p>
+    </div>
+  </form>
+</div>

@@ -1,0 +1,74 @@
+.login_con {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+
+  min-height: 400px;
+}
+
+.email_block {
+  margin-top: 10px;
+  margin-right: 25px;
+}
+
+.password_block {
+  margin-top: 10px;
+  margin-right: 25px;
+}
+
+.input {
+  width: 100%;
+  max-width: 300px;
+  padding: 10px 14px;
+
+  border: 2px solid #c1baa6;
+  border-radius: 15px 1px 15px 1px;
+  background-color: #d4cdc1;
+  color: #222222;
+}
+
+.input:focus {
+  outline: none;
+  border-color: #a42a2a;
+}
+
+.button {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+
+button {
+  margin-top: 15px;
+  border: 2px solid #c1baa6;
+  border-radius: 5px;
+  padding: 5px 14px;
+  background-color: #d4cdc1;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.server-error {
+  margin-top: 10px;
+  color: #a42a2a;
+  font-size: 14px;
+  text-align: center;
+}
+
+.account_btns {
+  font-size:15px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  p {
+    color: #98927d;
+  }
+  a {
+    color: #a32a2a;
+  }
+}

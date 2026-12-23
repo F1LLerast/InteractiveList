@@ -1,0 +1,11 @@
+footer {
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:space-between;
+  gap:10px;
+  padding:20px 4vw;
+  background:#382b23;
+  color:#f5ebd7;
+  font:14px Arial,sans-serif;
+}
+strong { font: bold 16px Georgia,serif; }

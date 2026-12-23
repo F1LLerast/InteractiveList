@@ -1,0 +1,11 @@
+<header>
+  <a class="brand" routerLink="/main">D&D <span>Интерактивный лист</span></a>
+  <nav aria-label="Основное меню">
+    <a routerLink="/main" routerLinkActive="active" ariaCurrentWhenActive="page">Мои персонажи</a>
+    <a routerLink="/tavern" routerLinkActive="active" ariaCurrentWhenActive="page">Таверна</a>
+  </nav>
+  <div class="user">
+    <span>{{ auth.currentUser()?.nickname }}</span>
+    <button (click)="onLogout()">Выйти</button>
+  </div>
+</header>
